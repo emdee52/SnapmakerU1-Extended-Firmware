@@ -116,9 +116,10 @@ PHASE_STEPPING_CALIBRATE STEPPER=stepper_x POINT=135,167,10
   ```
 
   Each run starts from no correction, so rerunning recalibrates from scratch.
-- `SAVE_CONFIG` stores accepted corrections. Calibration only keeps a correction that measures better than none, so a run that finds nothing to fix stores zero.
-- **Recalibrate Y after updating from an earlier release.** Before u1-klipper `d41714f`, Y calibration on the U1 measured with the electrical phase reversed and wrote its trial corrections to the other direction's table, so Y found no correction (or a partial one by chance). Delete any saved `correction_forward` / `correction_backward` lines under `[phase_stepping stepper_y]`, then run Y calibration again. X is unaffected.
-- On Y, `SAVE_CONFIG` stores the forward-travel correction under `correction_backward` and the reverse. That is expected: the mainboard picks the table by the direction of the motor's electrical phase, which on the U1's Y motor runs opposite to the direction of travel.
+- **Where the corrections go:** `SAVE_CONFIG` writes them to the `SAVE_CONFIG` block at the end of `printer.cfg` (the `#*#` lines), like any other calibration result, as `correction_forward` / `correction_backward` under `[phase_stepping stepper_x]` and `[phase_stepping stepper_y]`. `phase.cfg` is never changed. Values in that block override `phase.cfg`, so don't also set corrections in `phase.cfg`.
+- Each calibration run starts from no correction for that motor and only keeps a correction that measures better than none. Running it again and then `SAVE_CONFIG` replaces that motor's saved values; a harmonic that is below noise is saved as no correction.
+- **Recalibrate Y after updating from an earlier release.** Before u1-klipper `d41714f`, Y calibration on the U1 measured with the electrical phase reversed and wrote its trial corrections to the other direction's table, so Y found little or no correction. Run Y calibration again and `SAVE_CONFIG`; that overwrites the old Y values. X is unaffected.
+- On Y, the forward-travel correction is saved as `correction_backward` and the reverse. That is expected: the mainboard picks the table by the direction of the motor's electrical phase, which on the U1's Y motor runs opposite to the direction of travel.
 
 ## Test printers
 
@@ -152,4 +153,4 @@ Both U1s (AT32 mainboards) run the same non-stock TMC2240 driver tune, `tmc_auto
 
 ## Reverting
 
-Flash a regular Extended release or the stock firmware the same way; it restores the stock mainboard and toolhead MCU firmware. Remove `extended/klipper/phase.cfg` first, or Klipper will fail to start on firmware without phase stepping.
+Flash a regular Extended release or the stock firmware the same way; it restores the stock mainboard and toolhead MCU firmware. First remove `extended/klipper/phase.cfg` and any `[phase_stepping …]` sections in the `SAVE_CONFIG` block at the end of `printer.cfg` (the `#*#` lines from calibration), or Klipper will fail to start on firmware without phase stepping.
