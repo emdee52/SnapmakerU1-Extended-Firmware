@@ -116,7 +116,9 @@ PHASE_STEPPING_CALIBRATE STEPPER=stepper_x POINT=135,167,10
   ```
 
   Each run starts from no correction, so rerunning recalibrates from scratch.
-- `SAVE_CONFIG` stores accepted corrections. On the test printer calibration found nothing worth correcting: 2nd/4th harmonics were below noise, and the remaining vibration is a frame resonance around 55–80 Hz, which angle corrections cannot cancel.
+- `SAVE_CONFIG` stores accepted corrections. Calibration only keeps a correction that measures better than none, so a run that finds nothing to fix stores zero.
+- **Recalibrate Y after updating from an earlier release.** Before u1-klipper `d41714f`, Y calibration on the U1 measured with the electrical phase reversed and wrote its trial corrections to the other direction's table, so Y found no correction (or a partial one by chance). Delete any saved `correction_forward` / `correction_backward` lines under `[phase_stepping stepper_y]`, then run Y calibration again. X is unaffected.
+- On Y, `SAVE_CONFIG` stores the forward-travel correction under `correction_backward` and the reverse. That is expected: the mainboard picks the table by the direction of the motor's electrical phase, which on the U1's Y motor runs opposite to the direction of travel.
 
 ## Test printers
 
@@ -141,6 +143,7 @@ Both U1s (AT32 mainboards) run the same non-stock TMC2240 driver tune, `tmc_auto
 
 ## Known issues
 
+- **Fixed in u1-klipper `d41714f`** (contributed by ratdoux): Y phase calibration found no corrections. X's direction pin is inverted on the U1 and Y's is not, so Y's electrical phase runs backwards relative to travel, and calibration assumed it never did. On ratdoux's U1 the fix took Y's 1st harmonic from about 1.5–2.5 µm to 0.2–0.3 µm and the 2nd from about 0.9–1.3 µm to 0.02–0.04 µm. See the recalibration note under calibration above.
 - **Fixed in u1-klipper `b588bd2`:** with phase stepping on, a Z-only move while X/Y were at rest could hang the Klipper host (100% CPU, no response, Mainsail stuck loading). The host code that skips ahead over long rests walked past the end of the move list. It happened only sometimes, at either tick rate. Restarting Klipper recovered it.
 - **Fixed in `f8f043b`:** in earlier releases (source `0bf75e9`), Snapmaker's bed probing turned phase stepping off and nothing turned it back on, so with `auto_enable: True` alone a print ran with phase stepping off. The slicer start G-code lines were not affected.
 - **Fixed in u1-klipper `ad066ed`:** with phase stepping on, the host occasionally had to resend a message to the mainboard (about once an hour of printing; recovered within milliseconds, prints unaffected). A TMC driver command that arrived while a coil write was in flight kept interrupts off for about 11 µs, just over one serial byte, and the mainboard's UART then received one byte twice and dropped the next. Interrupts now stay off for at most about 2 µs there.
