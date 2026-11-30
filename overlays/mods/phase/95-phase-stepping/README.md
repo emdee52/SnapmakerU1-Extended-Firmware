@@ -2,7 +2,7 @@
 
 Build profile: `extended-phase` (also combinable, e.g. `extended-multiace-phase`),
 based on paxx12 `1e702da` and stock 2.0.0.205. The source is pinned to `justinh-rahb/u1-klipper` commit
-`8825a2c8b547913e80aed9bce1e9021f9de38594`; the fork's main branch is unused.
+`d41714fe0527348d5bcfdb2019eef4f0718d3994`; the fork's main branch is unused.
 
 The mod enables the mainboard's 20 kHz backend, with coil writes sent by DMA
 on every bus each tick, and installs matching host modules, a rebuilt aarch64 C helper, recovery copies and metadata. It
