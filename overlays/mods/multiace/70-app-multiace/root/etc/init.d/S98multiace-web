@@ -47,13 +47,20 @@ start() {
     chown lava:lava "$LOGFILE" 2>/dev/null || true
     multiace_export_environment
     echo "Starting $NAME:"
+    # The web head resolves its post-processor in main.py as: this variable, then
+    # a copy next to main.py, then <config>/tools, and only then the packaged
+    # tools/ file. Any copy left by an older install therefore shadows the
+    # 1.97 one and a multi-mode preflight fails with "post-processor outdated"
+    # (the stale file has no MultiTopology and PP_FORMAT_VERSION 4). Pin the
+    # packaged file; main.py falls through if a future package moves it.
     start-stop-daemon -S -b -m -p "$PIDFILE" -x /bin/sh -- -c \
         "export HOME=/home/lava PYTHONPATH='$MULTIACE_WEB_VENDOR_DIR' \
         MULTIACE_MANAGED=1 \
         MULTIACE_MANAGED_MARKER='$MULTIACE_MANAGED_MARKER' \
         MULTIACE_APP_DIR='$MULTIACE_APP_DIR' \
         MULTIACE_CONFIG_DIR='$MULTIACE_CONFIG_DIR' \
-        MULTIACE_PRINTER_DATA='$MULTIACE_PRINTER_DATA'; \
+        MULTIACE_PRINTER_DATA='$MULTIACE_PRINTER_DATA' \
+        MULTIACE_POST_PROCESS_SCRIPT='$MULTIACE_APP_ROOT/tools/post_process_virtual_toolheads.py'; \
         cd '$MULTIACE_APP_ROOT/web/backend' || exit 1; \
         exec /usr/bin/python3 -m uvicorn main:app --host 127.0.0.1 \
         --port $PORT --log-level warning >>'$LOGFILE' 2>&1"
